@@ -3,7 +3,7 @@ name: Bug report
 about: Report a visual, 3D, or functional bug
 title: 'fix:'
 labels: bug
-assignees: PuttaSathvik16, sujithputta02, genvaluelabs-a11y
+assignees: genvaluelabs-a11y, PuttaSathvik16, sujithputta02
 type: Bug
 
 ---
