@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+body { @apply bg-paper text-ink font-sans antialiased; overflow-x: clip; }
+::selection { background: #6b1322; color: #fff; }
+:focus-visible { outline: 2px solid #6b1322; outline-offset: 3px; }
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-site px-5 sm:px-8 lg:px-12; }
+  .eyebrow { @apply text-[12px] font-semibold uppercase tracking-[0.18em]; }
+  .h-display { @apply font-display font-normal leading-[0.95] tracking-[-0.02em]; }
+  .btn { @apply inline-flex min-h-[52px] items-center justify-center gap-3 px-8 text-[13px] font-semibold uppercase tracking-[0.16em] transition-colors duration-300; }
+  .btn-dark { @apply btn bg-ink text-white hover:bg-wine; }
+  .btn-line { @apply btn border border-ink hover:bg-ink hover:text-white; }
+  .btn-light { @apply btn bg-white text-ink hover:bg-sand; }
+  .link-u { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .4s cubic-bezier(.2,.8,.2,1); }
+  .link-u:hover { background-size: 100% 1px; }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+.logo-breathe { animation: logo-breathe 2.4s ease-in-out infinite; }
+@keyframes logo-breathe { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.15); } }
+
+.hanger-card { clip-path: polygon(14% 0, 86% 0, 100% 7%, 100% 100%, 0 100%, 0 7%); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee { animation: none; }
+  * { transition-duration: 0s !important; }
+}
