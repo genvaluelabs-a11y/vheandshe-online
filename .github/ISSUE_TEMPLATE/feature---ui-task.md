@@ -3,7 +3,7 @@ name: Feature / UI Task
 about: Propose a new feature, 3D scene update, or UI enhancement
 title: 'feat:'
 labels: enhancement, UI
-assignees: PuttaSathvik16, sujithputta02, genvaluelabs-a11y
+assignees: genvaluelabs-a11y, PuttaSathvik16, sujithputta02
 type: Feature
 
 ---

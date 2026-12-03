@@ -2,8 +2,8 @@
 name: Bug report
 about: Report a visual, 3D, or functional bug
 title: 'fix:'
-labels: bug
-assignees: genvaluelabs-a11y, PuttaSathvik16, sujithputta02
+labels: bug, enhancement, UI
+assignees: PuttaSathvik16, sujithputta02, genvaluelabs-a11y
 type: Bug
 
 ---
