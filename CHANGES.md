@@ -226,10 +226,10 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 **Issue:** The front walk-in storefront should feel like daylight when it is daytime, instead of always looking like dusk/night.
 
 **Change:**
-- New [`src/lib/localTimeOfDay.ts`](src/lib/localTimeOfDay.ts): `storeDayPhase()` (night / dawn / day / dusk from **`site.timeZone`**, `America/Chicago` for Shawnee) and `EXTERIOR_BY_PHASE` presets for sky, fog, sun, stars, street lamps, and page chrome.
+- New [`src/lib/localTimeOfDay.ts`](src/lib/localTimeOfDay.ts): Shawnee clock via **`site.timeZone`** (`America/Chicago`), smooth blends between night / dawn / day / dusk, sun/moon arc, and tuned presets (clearer midday sky, dimmer street lighting by day).
 - [`src/data/site.ts`](src/data/site.ts): `timeZone` for the boutique.
-- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): applies the preset on load and re-checks every minute; outdoor fog while on the street uses the same preset.
-- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx) and [`WalkInLazy.tsx`](src/components/walkin/WalkInLazy.tsx): loader background and vignette match the current phase.
+- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): eases lighting toward the target outdoors only, refreshes every 15 s, sky repaint every 4th tick — interior scroll is not burdened.
+- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx) and [`WalkInLazy.tsx`](src/components/walkin/WalkInLazy.tsx): page chrome follows `exteriorForStoreTime()`.
 
 Interior showroom and fitting room lighting are unchanged.
 

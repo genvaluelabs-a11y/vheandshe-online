@@ -1,11 +1,11 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { EXTERIOR_BY_PHASE, storeDayPhase } from '@/lib/localTimeOfDay';
+import { exteriorForStoreTime } from '@/lib/localTimeOfDay';
 
 const WalkIn = dynamic(() => import('./WalkIn'), {
   ssr: false,
   loading: () => (
-    <div className="h-[calc(100svh-72px)]" style={{ backgroundColor: EXTERIOR_BY_PHASE[storeDayPhase()].sectionBg }} />
+    <div className="h-[calc(100svh-72px)]" style={{ backgroundColor: exteriorForStoreTime().sectionBg }} />
   ),
 });
 

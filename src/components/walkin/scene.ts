@@ -6,7 +6,13 @@ import type { Model } from '@/data/products';
 import { buildShowroom } from './showroom';
 import { buildFittingRoom } from './fittingRoom';
 import { bakeStatic, nextReflectFrame } from './kit';
-import { EXTERIOR_BY_PHASE, paintSkyGradient, storeDayPhase, type DayPhase, type ExteriorLook } from '@/lib/localTimeOfDay';
+import {
+  cloneExterior,
+  exteriorForStoreTime,
+  nudgeExterior,
+  paintSkyGradient,
+  type ExteriorLook,
+} from '@/lib/localTimeOfDay';
 
 /* ================================================================
  *  "Walk into the boutique": storefront on Quivira Rd (sky/lighting follows local time).
@@ -66,21 +72,25 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.35;
 
-  const sky = track(tex(16, 512, (g) => paintSkyGradient(g, 512, EXTERIOR_BY_PHASE[storeDayPhase()].sky)));
-  scene.background = sky;
-  scene.fog = new THREE.Fog('#c98a8f', 18, 46);
+  const outdoor = cloneExterior(exteriorForStoreTime());
+  const outdoorGoal = cloneExterior(outdoor);
+  let outdoorClock = 0;
+  let skyPaintTick = 0;
+  const winDay = new THREE.Color('#1e2830');
+  const winNight = new THREE.Color('#ffd9a8');
 
-  const hemi = new THREE.HemisphereLight('#a99ccc', '#3a2626', 0.6);
+  const sky = track(tex(16, 512, (g) => paintSkyGradient(g, 512, outdoor.sky)));
+  scene.background = sky;
+  scene.fog = new THREE.Fog(outdoor.fog, outdoor.fogNear, outdoor.fogFar);
+
+  const hemi = new THREE.HemisphereLight(outdoor.hemiSky, outdoor.hemiGround, outdoor.hemiIntensity);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#ffd9c4', 0.9);
-  sun.position.set(-6, 8, 10);
+  const sun = new THREE.DirectionalLight(outdoor.sunColor, outdoor.sunIntensity);
+  sun.position.set(...outdoor.sunPosition);
   scene.add(sun);
   const streetPLs: THREE.PointLight[] = [];
   let starsMat: THREE.PointsMaterial | null = null;
-  let outdoor: ExteriorLook = EXTERIOR_BY_PHASE[storeDayPhase()];
-  let phase: DayPhase = storeDayPhase();
-  let phaseCheck = performance.now();
-  let applyExterior: (l: ExteriorLook) => void = () => {};
+  let pushOutdoor: (l: ExteriorLook, paintSky: boolean) => void = () => {};
 
   const std = (color: string, rough = 0.8, metal = 0) => track(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
   const brass = std(C.trim, 0.3, 0.9);
@@ -250,15 +260,11 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     scene.add(pole, bulb, pl);
   }
 
-  applyExterior = (l: ExteriorLook) => {
-    outdoor = l;
-    const img = sky.image as HTMLCanvasElement;
-    paintSkyGradient(img.getContext('2d')!, img.height, l.sky);
-    sky.needsUpdate = true;
-    if (scene.fog instanceof THREE.Fog) {
-      scene.fog.color.set(l.fog);
-      scene.fog.near = l.fogNear;
-      scene.fog.far = l.fogFar;
+  pushOutdoor = (l: ExteriorLook, paintSky: boolean) => {
+    if (paintSky) {
+      const img = sky.image as HTMLCanvasElement;
+      paintSkyGradient(img.getContext('2d')!, img.height, l.sky);
+      sky.needsUpdate = true;
     }
     hemi.color.set(l.hemiSky);
     hemi.groundColor.set(l.hemiGround);
@@ -271,8 +277,13 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     signMat.emissiveIntensity = l.signEmissive;
     signLight.intensity = l.signSpot;
     for (const pl of streetPLs) pl.intensity = 9 * l.streetLights;
+    litWin.color.copy(winNight).lerp(winDay, 1 - l.streetLights);
   };
-  applyExterior(outdoor);
+  renderer.toneMappingExposure = outdoor.exposure;
+  pushOutdoor(outdoor, true);
+  Object.assign(outdoorGoal, cloneExterior(exteriorForStoreTime()));
+  outdoorGoal.sky = [...outdoorGoal.sky] as ExteriorLook['sky'];
+  outdoorGoal.sunPosition = [...outdoorGoal.sunPosition] as ExteriorLook['sunPosition'];
   for (const x of [-1.75, 1.75]) {
     const pot = new THREE.Mesh(track(new THREE.CylinderGeometry(0.24, 0.19, 0.5, 24)), std('#e9ddd1', 0.7));
     pot.position.set(x, 0.275, 0.55);
@@ -714,12 +725,17 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     }
     smoothP += (progress - smoothP) * Math.min(1, dt * 6);
     const p = smoothP;
-    if (performance.now() - phaseCheck > 60_000) {
-      phaseCheck = performance.now();
-      const next = storeDayPhase();
-      if (next !== phase) {
-        phase = next;
-        applyExterior(EXTERIOR_BY_PHASE[phase]);
+    if (p <= 0.48) {
+      outdoorClock += dt;
+      if (outdoorClock > 15) {
+        outdoorClock = 0;
+        const fresh = cloneExterior(exteriorForStoreTime());
+        Object.assign(outdoorGoal, fresh);
+        outdoorGoal.sky = [...fresh.sky] as ExteriorLook['sky'];
+        outdoorGoal.sunPosition = [...fresh.sunPosition] as ExteriorLook['sunPosition'];
+      }
+      if (nudgeExterior(outdoor, outdoorGoal, dt * 0.45)) {
+        pushOutdoor(outdoor, (skyPaintTick += 1) % 4 === 0);
       }
     }
     if (p <= 0.54) {

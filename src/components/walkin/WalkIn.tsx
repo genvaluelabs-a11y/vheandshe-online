@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EXTERIOR_BY_PHASE, storeDayPhase, type DayPhase } from '@/lib/localTimeOfDay';
+import { exteriorForStoreTime } from '@/lib/localTimeOfDay';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBoutique } from './scene';
@@ -42,13 +42,18 @@ export default function WalkIn() {
   const [loaded, setLoaded] = useState(false);
   const [fitIdx, setFitIdx] = useState(0);
   const [fitDeg, setFitDeg] = useState(0);
-  const [dayPhase, setDayPhase] = useState<DayPhase>(() => storeDayPhase());
-  const shell = EXTERIOR_BY_PHASE[dayPhase];
+  const [shell, setShell] = useState(() => {
+    const l = exteriorForStoreTime();
+    return { sectionBg: l.sectionBg, vignette: l.vignette };
+  });
 
   useEffect(() => {
-    const sync = () => setDayPhase(storeDayPhase());
+    const sync = () => {
+      const l = exteriorForStoreTime();
+      setShell({ sectionBg: l.sectionBg, vignette: l.vignette });
+    };
     sync();
-    const id = setInterval(sync, 60_000);
+    const id = setInterval(sync, 20_000);
     return () => clearInterval(id);
   }, []);
 
