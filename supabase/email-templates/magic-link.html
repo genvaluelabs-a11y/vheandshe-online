@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Supabase → Authentication → Email Templates → "Magic Link"
+     Subject: Your vhe & she sign-in link -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your vhe &amp; she sign-in link</title>
+</head>
+<body style="margin:0;padding:0;background:#f6f2ee;font-family:Helvetica,Arial,sans-serif;color:#141112">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0">Here's your link to sign in to vhe &amp; she. No password needed.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f2ee">
+    <tr><td align="center" style="padding:32px 16px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
+        <tr><td align="center" style="padding:32px 32px 4px">
+          <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/email-logo.png" width="80" height="80" alt="vhe &amp; she" style="display:block;border:0;width:80px;height:80px"></a>
+        </td></tr>
+        <tr><td align="center" style="padding:10px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:.5px">vhe <span style="color:#7a1530;font-style:italic">&amp;</span> she</td></tr>
+        <tr><td align="center" style="padding:4px 32px 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7a1530">Dress boutique · Shawnee, Kansas</td></tr>
+        <tr><td style="padding:24px 32px 8px">
+          <h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:28px;line-height:1.2;margin:0 0 16px">Sign in to vhe &amp; she</h1>
+          <p style="font-size:15px;line-height:1.6;margin:0 0 14px">Hi{{ if .Data.full_name }} {{ .Data.full_name }}{{ end }},</p>
+          <p style="font-size:15px;line-height:1.6;margin:0 0 14px">You asked for a sign-in link for your <strong>vhe &amp; she</strong> account. Click the button below on this device and you'll be signed in, no password needed.</p>
+          <p style="margin:24px 0 8px"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#141112;color:#ffffff;text-decoration:none;padding:15px 26px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase">Sign me in</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#6d6567;margin:16px 0 0">The link works once and expires soon. Button not working? Copy this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#7a1530;word-break:break-all">{{ .ConfirmationURL }}</a></p>
+        </td></tr>
+        <tr><td style="padding:16px 32px 28px">
+          <p style="font-size:13px;line-height:1.6;color:#6d6567;margin:0;border-top:1px solid #eee;padding-top:16px">This email was sent to {{ .Email }}. If you didn't ask to sign in, you can ignore it. Nobody can get into your account without this link.</p>
+        </td></tr>
+        <tr><td style="padding:18px 32px;background:#141112;color:#d9d2d4;font-size:12px;line-height:1.6">
+          vhe &amp; she · 6435 Quivira Rd, Shawnee, KS 66216<br>
+          <a href="{{ .SiteURL }}" style="color:#ffffff">Visit the website</a> · <a href="https://www.instagram.com/vheandshe" style="color:#ffffff">Instagram @vheandshe</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

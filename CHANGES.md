@@ -180,11 +180,28 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 12. Verification
+## 12. Feature — branded account emails (GitHub #10)
+
+**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
+
+**Issue:** The sign-up verification email was Supabase's default: one plain line and a link from an unknown sender, with nothing saying which site it came from or why. It looked like spam.
+
+**Change:**
+- New [`supabase/email-templates/`](supabase/email-templates/) with branded HTML for **Confirm signup**, **Magic Link**, **Reset Password** and **Change Email Address**. Each has the logo, the store name and location, the customer's name, what the email is for, a clear button with a plain-link fallback, a "didn't ask for this? ignore it" line, and a footer with the store address, website and Instagram. They use the same look as the reservation emails.
+- New `public/email-logo.png` (240px, shown at 80px), because Gmail and Outlook don't show SVG.
+- [`SETUP-STORE.md`](SETUP-STORE.md) section **3b** explains where to paste each template, the subject lines, sending from the store's own address as "vhe & she" (custom SMTP), and setting the Site URL so the logo and links work.
+- The "One last step" screen in [`src/components/account/SignIn.tsx`](src/components/account/SignIn.tsx) now tells customers who the email is from and its subject, and to check spam.
+
+**Owner action needed:** the templates only take effect once pasted into Supabase (Authentication → Emails), as described in `SETUP-STORE.md` section 3b.
+
+---
+
+## 13. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
 - Walk-in checked in the browser on a portrait phone (390×844), a phone held sideways (844×390) and desktop (1280–1920 wide).
 - No horizontal overflow on any page from 320px to 1920px wide.
 - Deals filters, announcement bar links and the beauty page checked in the browser on desktop and phone.
+- Branded sign-up email rendered in the browser with sample values; every template placeholder is a valid Supabase variable, and `email-logo.png` is included in the static build.
 - Not yet visually confirmed: deal badges and the bag note (no pieces are tagged yet), and frame-rate numbers for the showroom and fitting room after the performance changes (the browser measurement was interrupted).

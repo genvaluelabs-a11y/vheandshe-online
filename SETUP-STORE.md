@@ -77,6 +77,23 @@ If nothing arrives, check **Edge Functions → reservation-email → Logs**.
 
 **Switching to the store's own email later** only means changing `SMTP_USER`, `SMTP_PASS` and `STORE_EMAIL`. Use the same values in **Authentication → Emails → SMTP Settings** for the sign-up emails.
 
+## 3b. Branded account emails (about 10 minutes)
+
+Out of the box, Supabase sends sign-up, sign-in and password emails from its own address with one plain line and a link. Customers can't tell who sent them, so they look like spam. The branded versions are in `supabase/email-templates/`.
+
+1. **Send from the store.** In **Authentication → Emails → SMTP Settings**, turn on custom SMTP. Use the same Gmail and app password as above, set **Sender email** to that address and **Sender name** to `vhe & she`.
+2. **Set the site address.** In **Authentication → URL Configuration**, set **Site URL** to the live website, e.g. `https://vheandshe-site.vercel.app`. The emails load the logo from there (`/email-logo.png`), so it must be the published site, not `localhost`.
+3. **Paste the templates.** In **Authentication → Emails → Templates**, open each template, set the subject, and replace the message body with the whole file:
+
+| Template | Subject | File |
+| --- | --- | --- |
+| Confirm signup | `Confirm your email for vhe & she` | `confirm-signup.html` |
+| Magic Link | `Your vhe & she sign-in link` | `magic-link.html` |
+| Reset Password | `Reset your vhe & she password` | `reset-password.html` |
+| Change Email Address | `Confirm your new email for vhe & she` | `change-email.html` |
+
+4. **Test it.** Create an account on the website with your own email. You should get "Confirm your email for vhe & she" from vhe & she, with the logo, your name and the store address.
+
 ## 4. Publish the website
 
 Double-click **Update vheandshe website.bat**, or push to GitHub if Vercel is connected to the repo. The new pages are `/admin/` and `/item/?p=…`, which is where pieces added from the dashboard live.
