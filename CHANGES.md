@@ -219,19 +219,40 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 15. Feature — homepage storefront lighting by local time (GitHub #6)
+## 15. Feature — homepage storefront lighting by Shawnee time (GitHub #6)
 
 **Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
 
-**Issue:** The front walk-in storefront should feel like daylight when it is daytime, instead of always looking like dusk/night.
+**Issue:** The homepage walk-in storefront always looked like dusk/night (purple sky, stars, bright street lamps) regardless of real conditions. It should read as daylight during the day and stay believable through dawn/dusk at the **boutique’s** clock, without hurting scroll smoothness once the user moves inside.
 
-**Change:**
-- New [`src/lib/localTimeOfDay.ts`](src/lib/localTimeOfDay.ts): Shawnee clock via **`site.timeZone`** (`America/Chicago`), smooth blends between night / dawn / day / dusk, sun/moon arc, and tuned presets (clearer midday sky, dimmer street lighting by day).
-- [`src/data/site.ts`](src/data/site.ts): `timeZone` for the boutique.
-- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): eases lighting toward the target outdoors only, refreshes every 15 s, sky repaint every 4th tick — interior scroll is not burdened.
-- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx) and [`WalkInLazy.tsx`](src/components/walkin/WalkInLazy.tsx): page chrome follows `exteriorForStoreTime()`.
+**Timezone (not the visitor’s):**
+- [`src/data/site.ts`](src/data/site.ts): `timeZone: 'America/Chicago'` (Shawnee, KS boutique).
+- [`src/lib/localTimeOfDay.ts`](src/lib/localTimeOfDay.ts): `hourInTimeZone()` uses `Intl.DateTimeFormat` with that zone; `exteriorForStoreTime()` is the single source of truth for the 3D exterior + HTML shell.
 
-Interior showroom and fitting room lighting are unchanged.
+**Realistic 24h blend (no hard phase jumps):**
+- Four anchor presets in `EXTERIOR_BY_PHASE`: **night**, **dawn**, **day**, **dusk** (sky gradient stops, fog, hemisphere + sun light, exposure, star opacity, street-lamp and sign intensity, section background, vignette).
+- Smoothstep blends between anchors over these **Shawnee hour** windows:
+  - 5.5 → 7: night → dawn  
+  - 7 → 8.5: dawn → day  
+  - 8.5 → 16.5: midday plateau (day)  
+  - 16.5 → 19: day → dusk  
+  - 19 → 21: dusk → night  
+  - otherwise: night
+- `withSunArc()` moves the key light east → overhead → west between ~7.1h and ~19.2h; warm low sun near horizon, cooler moon tone overnight.
+- Day preset: clearer blue sky, higher sun intensity, stars off, street lamps and sign glow mostly off; night keeps lamps and warmer window spill (`litWin` lerps day/night window colour from `streetLights` factor).
+
+**Scroll-safe performance in the walk-in:**
+- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): Time-of-day work runs only while scroll progress `p ≤ 0.48` (still on the **exterior** portion). Inside the boutique/fitting room, outdoor clock, goal refresh, easing, and sky repaints are skipped so scrubbing stays smooth.
+- When outdoors: recompute `outdoorGoal` from `exteriorForStoreTime()` every **15 s**; each frame `nudgeExterior()` eases current outdoor state toward the goal (`dt * 0.45`); sky canvas repaints on every **4th** lighting tick when something actually moved (not every frame).
+- Outdoor fog follows `outdoor` until crossfade into interior fog near `p > 0.44`. Showroom/fitting room lights and materials are unchanged.
+
+**Page chrome:**
+- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx): Section background and vignette from `exteriorForStoreTime()`; resync every 20 s on the client.
+- [`src/components/walkin/WalkInLazy.tsx`](src/components/walkin/WalkInLazy.tsx): Placeholder shell colour matches the same helper.
+
+**API notes:** `storeDayPhase()` for coarse labels; `localDayPhase` alias kept for older imports. Prefer `exteriorForStoreTime()` for visuals.
+
+**How to verify locally:** Hard-refresh homepage; check exterior at top of scroll. Optionally temporarily shift blend windows in `localTimeOfDay.ts` to preview dawn/day/dusk without waiting. Confirm scrolling past the storefront does not stutter compared to before. `npx tsc --noEmit` and `npm run build` pass on this branch.
 
 ---
 
