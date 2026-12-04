@@ -51,14 +51,27 @@ export default function WalkIn() {
     let st: ScrollTrigger | null = null;
     const host = stage.current;
 
+    // Stage indices that contain buttons / links (fitting-room CTA + 360° card)
+    const INTERACTIVE = new Set([3, 4]);
     const paint = (p: number) => {
+      const opacity = panels.current.map((_, i) => {
+        const [a, b, c, d] = STAGES[i];
+        return p < a ? 0 : p < b ? (p - a) / (b - a) : p < c ? 1 : p < d ? 1 - (p - c) / (d - c) : 0;
+      });
+      const CLICK_ON = 0.45;
+      const topInteractive = [...INTERACTIVE].reduce((best, i) =>
+        (opacity[i] >= CLICK_ON && opacity[i] > (best < 0 ? -1 : opacity[best]) ? i : best), -1);
+
       panels.current.forEach((el, i) => {
         if (!el) return;
-        const [a, b, c, d] = STAGES[i];
-        const o = p < a ? 0 : p < b ? (p - a) / (b - a) : p < c ? 1 : p < d ? 1 - (p - c) / (d - c) : 0;
+        const o = opacity[i];
         el.style.opacity = String(o);
-        el.style.transform = `translateY(${(1 - o) * (p < b ? 24 : -24)}px)`;
-        el.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
+        el.style.transform = `translateY(${(1 - o) * (p < STAGES[i][1] ? 24 : -24)}px)`;
+        const active = INTERACTIVE.has(i) && i === topInteractive;
+        el.style.pointerEvents = active ? 'auto' : 'none';
+        el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
+        if (INTERACTIVE.has(i)) el.inert = !active;
+        else el.removeAttribute('inert');
       });
       if (bar.current) bar.current.style.transform = `scaleY(${p})`;
     };
@@ -200,8 +213,8 @@ export default function WalkIn() {
         </div>
 
         {/* stage 5: inside the 360° fitting room. Phones: a compact strip along the bottom */}
-        <div ref={(el) => { panels.current[4] = el; }} className="pointer-events-none absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-10 sm:right-auto 2xl:left-16 short:bottom-2 short:left-3">
-          <div className="pointer-events-auto rounded-2xl bg-[#f3f1ed]/90 p-3 text-ink shadow-[0_16px_40px_rgba(20,14,18,0.12)] backdrop-blur-md sm:max-w-[23rem] sm:p-5 2xl:max-w-[26rem] short:max-w-[20rem] short:p-3">
+        <div ref={(el) => { panels.current[4] = el; }} className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-10 sm:right-auto 2xl:left-16 short:bottom-2 short:left-3">
+          <div className="rounded-2xl bg-[#f3f1ed]/90 p-3 text-ink shadow-[0_16px_40px_rgba(20,14,18,0.12)] backdrop-blur-md sm:max-w-[23rem] sm:p-5 2xl:max-w-[26rem] short:max-w-[20rem] short:p-3">
             <p className="eyebrow text-[11px] text-wine sm:text-[12px]">360° fitting room · {fitIdx + 1} of {FITTING.length}</p>
             <h2 className="h-display mt-2 hidden text-[clamp(30px,3.6vw,56px)] leading-[0.95] sm:block short:hidden">Turn it <em className="text-wine">around.</em></h2>
             <p className="mt-2 hidden text-[14px] leading-relaxed text-mute sm:block short:hidden">Keep scrolling to turn each dress 360° and glide to the next one, or drag to spin.</p>
