@@ -256,23 +256,7 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 16. Enhancement — walk-in tour once + skip button (GitHub #5)
-
-**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
-
-**Issue:** New visitors should get the full homepage 3D scroll tour once; scrolling back up should not replay the whole cinematic from the start. **Skip the tour** was too small and too transparent.
-
-**Behaviour:**
-- [`src/lib/walkinTour.ts`](src/lib/walkinTour.ts): tour marked complete **for this page load only** on **Skip** or when the user scrolls **past the end** of the pin (`onLeave`) — not mid–fitting-room (avoids jumping to the homepage rack too early). **No `localStorage`** — a full refresh always restores the street hero and long scroll tour. `prefers-reduced-motion: reduce` still skips the long pin (end frame).
-- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): slightly shorter fitting-room entrance (`fp < 0.14`) so the last 360° dresses get more scroll distance before the pin ends.
-- **Same session after finish/skip:** pin is collapsed so scrolling up does not scrub backward through the street-to-fitting-room animation.
-- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx): larger opaque skip control (44px min tap target, solid `#1a1218` / wine hover); scroll hint hidden when the tour is done. **Skip** captures scroll depth before unpinning, then jumps past the walk-in via `ScrollTrigger.getScrollFunc` after the pin is released (avoids `kill(true)` snapping the page back to the top).
-
-**How to verify:** Reload homepage → full tour + skip from the street hero. Complete or skip in one visit → scroll up does not replay the full cinematic. Hard refresh → tour starts again from the top.
-
----
-
-## 17. Verification
+## 16. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
