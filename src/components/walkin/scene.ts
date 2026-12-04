@@ -57,7 +57,7 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   const track = <T extends { dispose: () => void }>(x: T) => { disposables.push(x); return x; };
 
   const renderer = new THREE.WebGLRenderer({ antialias: !o.mobile, powerPreference: 'high-performance' });
-  let pixelRatio = Math.min(window.devicePixelRatio, o.mobile ? 1.5 : 2);
+  let pixelRatio = Math.min(window.devicePixelRatio, o.mobile ? 1.25 : 2);
   renderer.setPixelRatio(pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -679,10 +679,18 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   ], false, 'catmullrom', 0.3);
 
   let progress = 0;
+  let smoothP = 0;
+  let scrollHeat = 0;
   let mouseX = 0, mouseY = 0;
   const lookTarget = new THREE.Vector3();
   const desiredCam = new THREE.Vector3();
-  const setProgress = (p: number) => { progress = Math.max(0, Math.min(1, p)); };
+  const setProgress = (p: number) => {
+    const clamped = Math.max(0, Math.min(1, p));
+    const jump = Math.abs(clamped - progress);
+    if (jump > 0.0004) scrollHeat = 1;
+    if (jump > 0.05) smoothP += (clamped - smoothP) * Math.min(1, jump * 3.5);
+    progress = clamped;
+  };
   const setPointer = (x: number, y: number) => { mouseX = x; mouseY = y; };
   let activeFitIdx = 0;
   const spinFitting = (deltaRad: number) => {
@@ -703,10 +711,10 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   };
   resize();
 
-  let smoothP = 0;
   let fitLift = 0;
   let lastFitIdx = -1;
   let lastFitDeg = -1;
+  let mirrorTick = 0;
   const clock = new THREE.Clock();
   let warmup = 0, slowFrames = 0;
   const frame = () => {
@@ -715,15 +723,17 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     // if the device can't hold ~45fps, step the resolution down (start-up and tab-switch hitches are ignored)
     if (warmup < 3) warmup += dt;
     else if (raw < 0.1 && pixelRatio > 1) {
-      slowFrames = raw > 1 / 45 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-      if (slowFrames > 40) {
+      slowFrames = raw > 1 / 42 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+      if (slowFrames > 28) {
         pixelRatio = Math.max(1, pixelRatio - 0.25);
         renderer.setPixelRatio(pixelRatio);
         renderer.setSize(vw, vh, false);
         slowFrames = 0; warmup = 1.5;
       }
     }
-    smoothP += (progress - smoothP) * Math.min(1, dt * 6);
+    scrollHeat = Math.max(0, scrollHeat - dt * 2.5);
+    const catchUp = Math.abs(progress - smoothP) > 0.025 ? 11 : 6;
+    smoothP += (progress - smoothP) * Math.min(1, dt * catchUp);
     const p = smoothP;
     if (p <= 0.48) {
       outdoorClock += dt;
@@ -806,7 +816,8 @@ export function createBoutique(host: HTMLElement, o: Opts) {
         activeFitIdx = idx;
 
         cur.group.rotation.y = spinPhase * Math.PI * 2 + cur.manualOffset;
-        const degNow = Math.round((((cur.group.rotation.y % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI) % 360;
+        const degRaw = Math.round((((cur.group.rotation.y % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI) % 360;
+        const degNow = scrollHeat > 0.12 ? Math.floor(degRaw / 6) * 6 : degRaw;
         if (idx !== lastFitIdx || degNow !== lastFitDeg) {
           lastFitIdx = idx; lastFitDeg = degNow;
           o.onFitting?.(idx, degNow);
@@ -838,7 +849,8 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     fitLift += ((p > 0.54 && camera.aspect < 0.9 ? 0.13 : 0) - fitLift) * Math.min(1, dt * 4);
     if (shift > 0.001 || fitLift > 0.001) camera.setViewOffset(vw, vh, -shift * vw, fitLift * vh, vw, vh);
     else if (camera.view?.enabled) camera.clearViewOffset();
-    nextReflectFrame();
+    mirrorTick++;
+    if (scrollHeat <= 0.12 || (mirrorTick & 1) === 0) nextReflectFrame();
     renderer.render(scene, camera);
   };
 

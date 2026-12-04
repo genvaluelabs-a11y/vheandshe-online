@@ -41,12 +41,14 @@ export default function WalkIn() {
   const stage = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const bar = useRef<HTMLDivElement>(null);
+  const fitDegBar = useRef<HTMLDivElement>(null);
+  const fitDegLabel = useRef<HTMLSpanElement>(null);
+  const fitIdxLive = useRef(0);
   const stRef = useRef<ScrollTrigger | null>(null);
   const skipTourRef = useRef<() => void>(() => {});
   const [fallback, setFallback] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [fitIdx, setFitIdx] = useState(0);
-  const [fitDeg, setFitDeg] = useState(0);
   const [shell, setShell] = useState(() => {
     const l = exteriorForStoreTime();
     return { sectionBg: l.sectionBg, vignette: l.vignette };
@@ -73,6 +75,9 @@ export default function WalkIn() {
 
     // Stage indices that contain buttons / links (fitting-room CTA + 360° card)
     const INTERACTIVE = new Set([3, 4]);
+    const lastPanelOpacity: number[] = STAGES.map(() => -1);
+    let lastTopInteractive = -1;
+    let lastBarP = -1;
     const paint = (p: number) => {
       const opacity = panels.current.map((_, i) => {
         const [a, b, c, d] = STAGES[i];
@@ -81,19 +86,30 @@ export default function WalkIn() {
       const CLICK_ON = 0.45;
       const topInteractive = [...INTERACTIVE].reduce((best, i) =>
         (opacity[i] >= CLICK_ON && opacity[i] > (best < 0 ? -1 : opacity[best]) ? i : best), -1);
+      const interactiveChanged = topInteractive !== lastTopInteractive;
+      if (interactiveChanged) lastTopInteractive = topInteractive;
 
       panels.current.forEach((el, i) => {
         if (!el) return;
         const o = opacity[i];
-        el.style.opacity = String(o);
-        el.style.transform = `translateY(${(1 - o) * (p < STAGES[i][1] ? 24 : -24)}px)`;
-        const active = INTERACTIVE.has(i) && i === topInteractive;
-        el.style.pointerEvents = active ? 'auto' : 'none';
-        el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
-        if (INTERACTIVE.has(i)) el.inert = !active;
-        else el.removeAttribute('inert');
+        const panelDirty = Math.abs(o - lastPanelOpacity[i]) > 0.003;
+        if (panelDirty) {
+          lastPanelOpacity[i] = o;
+          el.style.opacity = String(o);
+          el.style.transform = `translateY(${(1 - o) * (p < STAGES[i][1] ? 24 : -24)}px)`;
+          el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
+        }
+        if (interactiveChanged || panelDirty) {
+          const active = INTERACTIVE.has(i) && i === topInteractive;
+          el.style.pointerEvents = active ? 'auto' : 'none';
+          if (INTERACTIVE.has(i)) el.inert = !active;
+          else el.removeAttribute('inert');
+        }
       });
-      if (bar.current) bar.current.style.transform = `scaleY(${p})`;
+      if (bar.current && Math.abs(p - lastBarP) > 0.003) {
+        lastBarP = p;
+        bar.current.style.transform = `scaleY(${p})`;
+      }
     };
     paint(0);
 
@@ -127,6 +143,22 @@ export default function WalkIn() {
       scrollPastWalkIn();
     };
 
+    let scrollPending: number | null = null;
+    let scrollRaf = 0;
+    const flushScrollProgress = () => {
+      scrollRaf = 0;
+      if (scrollPending === null) return;
+      const raw = scrollPending;
+      scrollPending = null;
+      peakProgress = Math.max(peakProgress, raw);
+      if (raw >= TOUR_LOCK_PROGRESS) tourLocked = true;
+      applyProgress(raw);
+    };
+    const scheduleScrollProgress = (raw: number) => {
+      scrollPending = raw;
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(flushScrollProgress);
+    };
+
     gsap.registerPlugin(ScrollTrigger);
     st = ScrollTrigger.create({
       trigger: section.current,
@@ -135,12 +167,7 @@ export default function WalkIn() {
       pin: true,
       scrub: true,
       refreshPriority: 10,
-      onUpdate: (self) => {
-        const raw = self.progress;
-        peakProgress = Math.max(peakProgress, raw);
-        if (raw >= TOUR_LOCK_PROGRESS) tourLocked = true;
-        applyProgress(raw);
-      },
+      onUpdate: (self) => scheduleScrollProgress(self.progress),
       onLeave: () => {
         lockTour();
       },
@@ -171,7 +198,14 @@ export default function WalkIn() {
           hero: m('bordeaux-tulle-gown'),
           fitting: FITTING.map((p) => p.model),
           mobile,
-          onFitting: (idx, deg) => { setFitIdx(idx); setFitDeg(deg); },
+          onFitting: (idx, deg) => {
+            if (idx !== fitIdxLive.current) {
+              fitIdxLive.current = idx;
+              setFitIdx(idx);
+            }
+            if (fitDegBar.current) fitDegBar.current.style.width = `${(deg / 360) * 100}%`;
+            if (fitDegLabel.current) fitDegLabel.current.textContent = `${deg}°`;
+          },
         });
         boutique.setProgress(st?.progress ?? 0);
         const loop = () => { boutique?.frame(); raf = visible ? requestAnimationFrame(loop) : 0; };
@@ -206,6 +240,7 @@ export default function WalkIn() {
 
     return () => {
       alive = false;
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       cancelAnimationFrame(raf);
       io.disconnect(); ro.disconnect();
       window.removeEventListener('pointermove', onMove);
@@ -225,7 +260,7 @@ export default function WalkIn() {
   return (
     <div ref={wrapEl}>{/* stable wrapper for GSAP's pin-spacer */}
       <section ref={section} className="relative h-[calc(100svh-72px)] overflow-hidden text-white transition-colors duration-[1.2s]" style={{ backgroundColor: shell.sectionBg }} aria-label={`Step inside ${site.name}`}>
-        <div ref={stage} className="absolute inset-0 z-0 [&>canvas]:touch-none" />
+        <div ref={stage} className="absolute inset-0 z-0 [&>canvas]:touch-pan-y" />
         <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-1000 ${loaded ? 'opacity-0' : 'opacity-100'}`} style={{ backgroundColor: shell.sectionBg }}>
           <img src="/Vshehelogo.svg" alt={site.name} className="logo-breathe h-40 w-40 sm:h-56 sm:w-56 md:h-72 md:w-72 short:h-28 short:w-28" />
         </div>
@@ -292,8 +327,8 @@ export default function WalkIn() {
               <Link href={`/product/${(FITTING[fitIdx] ?? FITTING[0]).slug}/`} className="btn-dark shrink-0 !min-h-[40px] !px-4 !py-2 !text-[11px] sm:!min-h-[52px] sm:!px-8 short:!min-h-[38px]">View dress</Link>
             </div>
             <div className="mt-2 flex items-center gap-3 sm:mt-3" aria-hidden="true">
-              <div className="h-px flex-1 bg-ink/15"><div className="h-px bg-wine" style={{ width: `${(fitDeg / 360) * 100}%` }} /></div>
-              <span className="w-9 text-right text-xs tabular-nums text-mute">{fitDeg}°</span>
+              <div className="h-px flex-1 bg-ink/15"><div ref={fitDegBar} className="h-px bg-wine" style={{ width: '0%' }} /></div>
+              <span ref={fitDegLabel} className="w-9 text-right text-xs tabular-nums text-mute">0°</span>
             </div>
           </div>
         </div>
