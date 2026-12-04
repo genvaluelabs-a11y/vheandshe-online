@@ -2,12 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { exteriorForStoreTime } from '@/lib/localTimeOfDay';
-import {
-  WALKIN_COMPLETE_PROGRESS,
-  isWalkInTourDone,
-  markWalkInTourDone,
-  prefersReducedMotion,
-} from '@/lib/walkinTour';
+import { WALKIN_COMPLETE_PROGRESS, prefersReducedMotion } from '@/lib/walkinTour';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBoutique } from './scene';
@@ -101,12 +96,11 @@ export default function WalkIn() {
       if (bar.current) bar.current.style.transform = `scaleY(${p})`;
     };
     const endProgress = 1;
-    const initialDone = isWalkInTourDone();
+    const initialDone = prefersReducedMotion();
     if (initialDone) {
       tourDoneRef.current = true;
       setTourDone(true);
       setShowSkipTour(false);
-      if (prefersReducedMotion()) markWalkInTourDone();
       paint(endProgress);
     } else {
       paint(0);
@@ -141,7 +135,6 @@ export default function WalkIn() {
       }
       const markComplete = () => {
         tourDoneRef.current = true;
-        markWalkInTourDone();
         setTourDone(true);
         setShowSkipTour(false);
         boutique?.setProgress(endProgress);
