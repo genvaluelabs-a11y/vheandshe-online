@@ -31,6 +31,10 @@ const STAGES: [number, number, number, number][] = [
   [0.62, 0.66, 2, 3],
 ];
 
+/** After this scroll progress (same visit), scrubbing backward keeps the end frame. */
+const TOUR_LOCK_PROGRESS = 0.98;
+const TOUR_END_VISUAL = 1;
+
 export default function WalkIn() {
   const section = useRef<HTMLElement>(null);
   const wrapEl = useRef<HTMLDivElement>(null);
@@ -38,6 +42,7 @@ export default function WalkIn() {
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const bar = useRef<HTMLDivElement>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
+  const skipTourRef = useRef<() => void>(() => {});
   const [fallback, setFallback] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [fitIdx, setFitIdx] = useState(0);
@@ -92,6 +97,36 @@ export default function WalkIn() {
     };
     paint(0);
 
+    let peakProgress = 0;
+    let tourLocked = false;
+
+    const applyProgress = (raw: number) => {
+      const visual = tourLocked && raw < peakProgress - 0.001 ? TOUR_END_VISUAL : raw;
+      boutique?.setProgress(visual);
+      paint(visual);
+    };
+
+    const scrollPastWalkIn = () => {
+      const trigger = st ?? stRef.current;
+      const el = wrapEl.current;
+      let target: number | undefined;
+      if (el) target = el.getBoundingClientRect().bottom + window.scrollY - 60;
+      if (trigger && trigger.end > 0) target = Math.max(target ?? 0, trigger.end + 12);
+      if (trigger && target !== undefined) trigger.tweenTo(target);
+      else if (target !== undefined) window.scrollTo({ top: target, behavior: 'smooth' });
+    };
+
+    const lockTour = () => {
+      tourLocked = true;
+      peakProgress = TOUR_END_VISUAL;
+      applyProgress(TOUR_END_VISUAL);
+    };
+
+    skipTourRef.current = () => {
+      lockTour();
+      scrollPastWalkIn();
+    };
+
     gsap.registerPlugin(ScrollTrigger);
     st = ScrollTrigger.create({
       trigger: section.current,
@@ -100,7 +135,15 @@ export default function WalkIn() {
       pin: true,
       scrub: true,
       refreshPriority: 10,
-      onUpdate: (self) => { boutique?.setProgress(self.progress); paint(self.progress); },
+      onUpdate: (self) => {
+        const raw = self.progress;
+        peakProgress = Math.max(peakProgress, raw);
+        if (raw >= TOUR_LOCK_PROGRESS) tourLocked = true;
+        applyProgress(raw);
+      },
+      onLeave: () => {
+        lockTour();
+      },
     });
     stRef.current = st;
     // This pin loads lazily, after pins further down the page already measured
@@ -177,15 +220,12 @@ export default function WalkIn() {
 
   if (fallback) return <Hero />;
 
-  const skip = () => {
-    const el = wrapEl.current;
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 60, behavior: 'smooth' });
-  };
+  const skip = () => skipTourRef.current();
 
   return (
     <div ref={wrapEl}>{/* stable wrapper for GSAP's pin-spacer */}
       <section ref={section} className="relative h-[calc(100svh-72px)] overflow-hidden text-white transition-colors duration-[1.2s]" style={{ backgroundColor: shell.sectionBg }} aria-label={`Step inside ${site.name}`}>
-        <div ref={stage} className="absolute inset-0" />
+        <div ref={stage} className="absolute inset-0 z-0 [&>canvas]:touch-none" />
         <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-1000 ${loaded ? 'opacity-0' : 'opacity-100'}`} style={{ backgroundColor: shell.sectionBg }}>
           <img src="/Vshehelogo.svg" alt={site.name} className="logo-breathe h-40 w-40 sm:h-56 sm:w-56 md:h-72 md:w-72 short:h-28 short:w-28" />
         </div>
@@ -261,7 +301,15 @@ export default function WalkIn() {
         <div className="absolute right-4 top-1/2 hidden h-40 w-px -translate-y-1/2 bg-white/25 md:block" aria-hidden="true">
           <div ref={bar} className="h-full w-px origin-top bg-[#f6b8c4]" style={{ transform: 'scaleY(0)' }} />
         </div>
-        <button onClick={skip} className="absolute right-3 top-3 rounded-full bg-black/30 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90 backdrop-blur hover:bg-black/50 sm:right-4 sm:top-4 sm:px-4 sm:py-2 sm:text-[12px]">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            skip();
+          }}
+          className="pointer-events-auto absolute right-3 top-3 z-[60] min-h-[44px] min-w-[44px] cursor-pointer rounded-full border-2 border-white/35 bg-[#1a1218] px-5 py-3 text-[13px] font-bold tracking-wide text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#f6b8c4] hover:bg-wine sm:right-5 sm:top-5 sm:px-6 sm:text-[14px]"
+        >
           Skip the tour ↓
         </button>
       </section>
