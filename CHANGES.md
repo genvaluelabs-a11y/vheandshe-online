@@ -196,12 +196,23 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 13. Verification
+## 13. Bug fix — shop hero copy overlapping side image (GitHub #9)
+
+**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
+
+**Issue:** On `/shop/` (and category filters that use the same page), the hero blurb sat in a second grid column while a decorative photo was absolutely positioned on the right. On wide screens the muted text floated on top of the image ribbon and was hard to read.
+
+**Fix in [`src/app/shop/page.tsx`](src/app/shop/page.tsx):** Dropped the absolute image strip. Title, blurb and photo now share one grid: copy stays in the left column; the image is a dedicated right column from `xl` up, so nothing overlaps.
+
+---
+
+## 14. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
 - Walk-in checked in the browser on a portrait phone (390×844), a phone held sideways (844×390) and desktop (1280–1920 wide).
 - No horizontal overflow on any page from 320px to 1920px wide.
 - Deals filters, announcement bar links and the beauty page checked in the browser on desktop and phone.
+- Shop hero at 1400px wide: hero blurb no longer overlaps the side image (browser geometry check).
 - Branded sign-up email rendered in the browser with sample values; every template placeholder is a valid Supabase variable, and `email-logo.png` is included in the static build.
 - Not yet visually confirmed: deal badges and the bag note (no pieces are tagged yet), and frame-rate numbers for the showroom and fitting room after the performance changes (the browser measurement was interrupted).
