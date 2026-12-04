@@ -256,7 +256,20 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 16. Verification
+## 16. Enhancement — walk-in session lock + skip button (GitHub #5)
+
+**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
+
+**Issue:** Visitors should get the full 3D scroll tour; after they finish or skip, scrolling back up must not replay the street-to-fitting-room cinematic. **Skip the tour** should be easy to see and tap. A **refresh** should still start from the street hero (no persistence).
+
+**Behaviour in [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx):**
+- **Same visit only:** track peak scroll progress; after progress ≥ **0.98** or leaving the pin downward (`onLeave`), or **Skip**, lock the 3D/overlays to the **end frame** while scroll position can still move — scrubbing backward no longer rewinds the exterior tour.
+- **Skip:** opaque control (≥44px), `ScrollTrigger.tweenTo` past the walk-in when the pin is active; does not remove the pin or use `localStorage`.
+- **Reload:** new page load → full tour from progress `0` again.
+
+---
+
+## 17. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
