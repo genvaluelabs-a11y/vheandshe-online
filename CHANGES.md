@@ -206,13 +206,27 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 14. Verification
+## 14. Bug fix — Try on wheel scrolls page over 3D panel (GitHub #8)
+
+**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
+
+**Issue:** On `/try-on/`, scrolling with the cursor over the 3D dress captured the mouse wheel and spun the model instead of scrolling the page up or down.
+
+**Fix:**
+- [`src/components/dress/Dress3D.tsx`](src/components/dress/Dress3D.tsx): vertical wheel events pass through to the page when a scrollable ancestor (or the document) can still move in that direction; the dress only uses the wheel when the page cannot scroll further, or when the gesture is primarily horizontal.
+- Hint and screen-reader text updated to say drag/click turn the dress; the wheel scrolls the page when hovering the canvas.
+- [`src/components/TryOn.tsx`](src/components/TryOn.tsx): removed the redundant `wheel` flag (default behaviour now matches Try on).
+
+---
+
+## 15. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
 - Walk-in checked in the browser on a portrait phone (390×844), a phone held sideways (844×390) and desktop (1280–1920 wide).
 - No horizontal overflow on any page from 320px to 1920px wide.
 - Deals filters, announcement bar links and the beauty page checked in the browser on desktop and phone.
+- Try on (`/try-on/`): with the page scrolled mid-way, vertical `wheel` over the 3D view does not call `preventDefault` (page scroll is allowed); at the top, upward wheel still rotates the dress.
 - Shop hero at 1400px wide: hero blurb no longer overlaps the side image (browser geometry check).
 - Branded sign-up email rendered in the browser with sample values; every template placeholder is a valid Supabase variable, and `email-logo.png` is included in the static build.
 - Not yet visually confirmed: deal badges and the bag note (no pieces are tagged yet), and frame-rate numbers for the showroom and fitting room after the performance changes (the browser measurement was interrupted).

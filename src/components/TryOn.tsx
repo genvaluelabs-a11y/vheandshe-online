@@ -144,7 +144,7 @@ export default function TryOn() {
 
           <div className="relative mt-4 h-[56svh] min-h-[380px] lg:h-auto lg:flex-1">
             <div className="pointer-events-none absolute inset-x-[12%] bottom-[4%] top-[2%] rounded-t-full border border-white/70 bg-gradient-to-b from-white/70 to-white/10" />
-            <Dress3D model={dressModel} outer={coat?.outer ?? null} external={ext} className="h-full w-full" autoRotate wheel />
+            <Dress3D model={dressModel} outer={coat?.outer ?? null} external={ext} className="h-full w-full" autoRotate />
             <button onClick={() => step(-1)} aria-label="Previous garment"
               className="absolute left-0 top-1/2 z-10 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full bg-white text-xl shadow-[0_10px_30px_-10px_#0004] transition-transform hover:scale-110 sm:h-16 sm:w-16">&larr;</button>
             <button onClick={() => step(1)} aria-label="Next garment"

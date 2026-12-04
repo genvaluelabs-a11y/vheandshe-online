@@ -9,6 +9,27 @@ import type { Model, OuterModel } from '@/data/products';
 import { VIEWS } from './views';
 const Q = Math.PI / 2;
 
+/** True when a scrollable ancestor (or the page) can still move vertically in the wheel direction. */
+function pageCanScrollY(deltaY: number, from: HTMLElement): boolean {
+  if (deltaY === 0) return false;
+  let node: HTMLElement | null = from.parentElement;
+  while (node && node !== document.documentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (/auto|scroll|overlay/.test(overflowY) && node.scrollHeight > node.clientHeight + 1) {
+      const max = node.scrollHeight - node.clientHeight;
+      if (deltaY < 0) return node.scrollTop > 0;
+      return node.scrollTop < max - 1;
+    }
+    node = node.parentElement;
+  }
+  const root = document.scrollingElement;
+  if (!root) return false;
+  const max = root.scrollHeight - root.clientHeight;
+  if (max <= 0) return false;
+  if (deltaY < 0) return root.scrollTop > 0;
+  return root.scrollTop < max - 1;
+}
+
 type Props = {
   model: Model;
   /** optional coat / blazer layered over the dress */
@@ -16,7 +37,7 @@ type Props = {
   className?: string;
   /** extra rotation driven from outside (e.g. page scroll), in radians */
   external?: { current: number };
-  /** let the mouse wheel turn the dress (default true) */
+  /** Wheel over the canvas turns the dress only when the page cannot scroll further (default true). */
   wheel?: boolean;
   showUi?: boolean;
   autoRotate?: boolean;
@@ -167,10 +188,12 @@ export default function Dress3D({ model, outer = null, className = '', external,
     };
     const onWheel = (e: WheelEvent) => {
       if (!wheel) return;
+      const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+      if (vertical && pageCanScrollY(e.deltaY, el)) return;
       e.preventDefault();
       gsap.killTweensOf(st);
       st.tween = false;
-      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const d = vertical ? e.deltaY : e.deltaX;
       st.vel = Math.max(-0.35, Math.min(0.35, st.vel + d * 0.0009));
       touch();
       kick();
@@ -274,7 +297,7 @@ export default function Dress3D({ model, outer = null, className = '', external,
       ref={wrap}
       tabIndex={0}
       role="img"
-      aria-label={`3D view of the dress, showing the ${VIEWS[view].toLowerCase()}. Drag, scroll or press the arrow keys to turn it; click for the next side.`}
+      aria-label={`3D view of the dress, showing the ${VIEWS[view].toLowerCase()}. Drag or press the arrow keys to turn it; click for the next side. The mouse wheel scrolls the page when your cursor is here.`}
       className={`relative cursor-grab touch-pan-y select-none text-ink outline-none active:cursor-grabbing ${className}`}
     >
       {!ready && <div className="absolute inset-0 animate-pulse bg-sand" />}
@@ -301,7 +324,7 @@ export default function Dress3D({ model, outer = null, className = '', external,
             className={`pointer-events-none absolute right-4 top-4 hidden items-center gap-2 sm:flex text-[12px] font-medium text-ink/70 transition-opacity duration-700 ${touched ? 'opacity-0' : 'opacity-100'}`}
           >
             <svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 7c0-2.5 3.6-4.5 8-4.5S19 4.5 19 7s-3.6 4.5-8 4.5" /><path d="M8 9l3 2.5L8 14" /></svg>
-            Drag, scroll or click to turn
+            Drag or click to turn
           </p>
         </>
       )}
