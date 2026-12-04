@@ -8,6 +8,8 @@ export const site = {
   instagramUrl: 'https://www.instagram.com/vheandshe',
   street: '6435 Quivira Rd',
   city: 'Shawnee, KS 66216',
+  /** IANA zone for storefront sky/lighting on the homepage walk-in */
+  timeZone: 'America/Chicago',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=6435+Quivira+Rd+Shawnee+KS+66216',
   mapsEmbed: 'https://www.google.com/maps?q=6435+Quivira+Rd,+Shawnee,+KS+66216&output=embed',
 

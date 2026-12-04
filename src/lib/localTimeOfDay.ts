@@ -1,14 +1,32 @@
-/** Local-time sky mood for the homepage walk-in (storefront in Shawnee, KS). */
+/** Storefront sky mood for the homepage walk-in — clock is the boutique’s timezone. */
+
+import { site } from '@/data/site';
 
 export type DayPhase = 'night' | 'dawn' | 'day' | 'dusk';
 
-export function localDayPhase(now = new Date()): DayPhase {
-  const h = now.getHours() + now.getMinutes() / 60;
+/** Hour of day (0–24, fractional) in the given IANA timezone. */
+export function hourInTimeZone(now: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: 'numeric',
+    minute: 'numeric',
+    hour12: false,
+  }).formatToParts(now);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  return hour + minute / 60;
+}
+
+export function storeDayPhase(now = new Date(), timeZone = site.timeZone): DayPhase {
+  const h = hourInTimeZone(now, timeZone);
   if (h >= 6 && h < 7.5) return 'dawn';
   if (h >= 7.5 && h < 18) return 'day';
   if (h >= 18 && h < 20) return 'dusk';
   return 'night';
 }
+
+/** @deprecated Use `storeDayPhase` — lighting follows the shop clock, not the visitor’s. */
+export const localDayPhase = storeDayPhase;
 
 export type ExteriorLook = {
   /** Four sky gradient stops, top → bottom. */

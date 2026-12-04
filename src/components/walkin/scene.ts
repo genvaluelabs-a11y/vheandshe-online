@@ -6,7 +6,7 @@ import type { Model } from '@/data/products';
 import { buildShowroom } from './showroom';
 import { buildFittingRoom } from './fittingRoom';
 import { bakeStatic, nextReflectFrame } from './kit';
-import { EXTERIOR_BY_PHASE, localDayPhase, paintSkyGradient, type DayPhase, type ExteriorLook } from '@/lib/localTimeOfDay';
+import { EXTERIOR_BY_PHASE, paintSkyGradient, storeDayPhase, type DayPhase, type ExteriorLook } from '@/lib/localTimeOfDay';
 
 /* ================================================================
  *  "Walk into the boutique": storefront on Quivira Rd (sky/lighting follows local time).
@@ -66,7 +66,7 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.35;
 
-  const sky = track(tex(16, 512, (g) => paintSkyGradient(g, 512, EXTERIOR_BY_PHASE[localDayPhase()].sky)));
+  const sky = track(tex(16, 512, (g) => paintSkyGradient(g, 512, EXTERIOR_BY_PHASE[storeDayPhase()].sky)));
   scene.background = sky;
   scene.fog = new THREE.Fog('#c98a8f', 18, 46);
 
@@ -77,8 +77,8 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   scene.add(sun);
   const streetPLs: THREE.PointLight[] = [];
   let starsMat: THREE.PointsMaterial | null = null;
-  let outdoor: ExteriorLook = EXTERIOR_BY_PHASE[localDayPhase()];
-  let phase: DayPhase = localDayPhase();
+  let outdoor: ExteriorLook = EXTERIOR_BY_PHASE[storeDayPhase()];
+  let phase: DayPhase = storeDayPhase();
   let phaseCheck = performance.now();
   let applyExterior: (l: ExteriorLook) => void = () => {};
 
@@ -716,7 +716,7 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     const p = smoothP;
     if (performance.now() - phaseCheck > 60_000) {
       phaseCheck = performance.now();
-      const next = localDayPhase();
+      const next = storeDayPhase();
       if (next !== phase) {
         phase = next;
         applyExterior(EXTERIOR_BY_PHASE[phase]);
