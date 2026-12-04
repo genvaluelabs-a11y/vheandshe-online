@@ -767,9 +767,9 @@ export function createBoutique(host: HTMLElement, o: Opts) {
         scene.fog.far = 85;
       }
       const fp = Math.min(0.9999, (p - 0.54) / 0.46);
-      if (fp < 0.18) {
+      if (fp < 0.14) {
         // Step through the arch and turn left to reveal the entire fitting room, then pan back to Dress 0 at center
-        const rp = fp / 0.18;
+        const rp = fp / 0.14;
         const pan = Math.sin(rp * Math.PI); // 0 -> 1 (left) -> 0 (center Dress 0)
         const first = fittingDresses[0];
         desiredCam.set(
@@ -793,7 +793,7 @@ export function createBoutique(host: HTMLElement, o: Opts) {
           o.onFitting?.(0, 0);
         }
       } else {
-        const dp = (fp - 0.18) / 0.82;
+        const dp = (fp - 0.14) / 0.86;
         const n = fittingDresses.length;
         const t = dp * n;
         const idx = Math.min(n - 1, Math.floor(t));

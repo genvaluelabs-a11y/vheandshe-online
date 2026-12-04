@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { exteriorForStoreTime } from '@/lib/localTimeOfDay';
-import { WALKIN_COMPLETE_PROGRESS, prefersReducedMotion } from '@/lib/walkinTour';
+import { prefersReducedMotion } from '@/lib/walkinTour';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBoutique } from './scene';
@@ -180,7 +180,6 @@ export default function WalkIn() {
           }
           boutique?.setProgress(self.progress);
           paint(self.progress);
-          if (self.progress >= WALKIN_COMPLETE_PROGRESS) finishTour();
         },
         onLeave: () => {
           if (!tourDoneRef.current) finishTour();
@@ -321,7 +320,7 @@ export default function WalkIn() {
               {FITTING.map((p, i) => (
                 <button key={p.slug} onClick={() => {
                   const s = stRef.current;
-                  if (s) window.scrollTo({ top: s.start + (s.end - s.start) * (0.54 + (0.15 + ((i + 0.25) / FITTING.length) * 0.85) * 0.46), behavior: 'smooth' });
+                  if (s) window.scrollTo({ top: s.start + (s.end - s.start) * (0.54 + (0.14 + ((i + 0.35) / FITTING.length) * 0.86) * 0.46), behavior: 'smooth' });
                 }} aria-pressed={fitIdx === i} aria-label={p.name} title={p.name}
                   className={`grid h-9 w-9 place-items-center rounded-full border bg-white/80 transition-all sm:h-10 sm:w-10 ${fitIdx === i ? 'scale-110 border-ink' : 'border-transparent hover:border-ink/30'}`}>
                   <span className="h-6 w-6 rounded-full shadow-inner ring-1 ring-black/10 sm:h-7 sm:w-7" style={{ background: swatch(p) }} />
