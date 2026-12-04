@@ -6,9 +6,10 @@ import type { Model } from '@/data/products';
 import { buildShowroom } from './showroom';
 import { buildFittingRoom } from './fittingRoom';
 import { bakeStatic, nextReflectFrame } from './kit';
+import { EXTERIOR_BY_PHASE, localDayPhase, paintSkyGradient, type DayPhase, type ExteriorLook } from '@/lib/localTimeOfDay';
 
 /* ================================================================
- *  "Walk into the boutique": a dusk storefront on Quivira Rd.
+ *  "Walk into the boutique": storefront on Quivira Rd (sky/lighting follows local time).
  *  Scroll moves the camera from the street, through the door,
  *  past the racks, to the fitting room at the back.
  *  Facade sits in the plane z = 0; the shop runs to z = -14.
@@ -65,22 +66,21 @@ export function createBoutique(host: HTMLElement, o: Opts) {
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.35;
 
-  // dusk sky
-  const sky = track(tex(16, 512, (g) => {
-    const gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#1e1a36');
-    gr.addColorStop(0.45, '#5b3f6e');
-    gr.addColorStop(0.72, '#d9898a');
-    gr.addColorStop(1, '#f6c7a4');
-    g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
-  }));
+  const sky = track(tex(16, 512, (g) => paintSkyGradient(g, 512, EXTERIOR_BY_PHASE[localDayPhase()].sky)));
   scene.background = sky;
   scene.fog = new THREE.Fog('#c98a8f', 18, 46);
 
-  scene.add(new THREE.HemisphereLight('#a99ccc', '#3a2626', 0.6));
-  const moon = new THREE.DirectionalLight('#ffd9c4', 0.9);
-  moon.position.set(-6, 8, 10);
-  scene.add(moon);
+  const hemi = new THREE.HemisphereLight('#a99ccc', '#3a2626', 0.6);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#ffd9c4', 0.9);
+  sun.position.set(-6, 8, 10);
+  scene.add(sun);
+  const streetPLs: THREE.PointLight[] = [];
+  let starsMat: THREE.PointsMaterial | null = null;
+  let outdoor: ExteriorLook = EXTERIOR_BY_PHASE[localDayPhase()];
+  let phase: DayPhase = localDayPhase();
+  let phaseCheck = performance.now();
+  let applyExterior: (l: ExteriorLook) => void = () => {};
 
   const std = (color: string, rough = 0.8, metal = 0) => track(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
   const brass = std(C.trim, 0.3, 0.9);
@@ -119,8 +119,8 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     const n = 420, sp = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { sp[i * 3] = (Math.random() - 0.5) * 120; sp[i * 3 + 1] = 9 + Math.random() * 40; sp[i * 3 + 2] = -40 - Math.random() * 10; }
     const sg = track(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    const stars = new THREE.Points(sg, track(new THREE.PointsMaterial({ color: '#ffffff', size: 0.16, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.85 })));
-    scene.add(stars);
+    starsMat = track(new THREE.PointsMaterial({ color: '#ffffff', size: 0.16, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.85 }));
+    scene.add(new THREE.Points(sg, starsMat));
   }
 
   /* ---------- facade with door + two display windows ---------- */
@@ -233,6 +233,7 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     lamp.position.set(x, 5.62, 0.45);
     scene.add(lamp);
   }
+  const signMat = sign.material as THREE.MeshStandardMaterial;
   const signLight = new THREE.SpotLight('#ffe7c8', 30, 6, 0.9, 0.6, 2);
   signLight.position.set(0, 5.9, 1.4); signLight.target = sign;
   scene.add(signLight);
@@ -245,8 +246,33 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     bulb.position.set(x, 3.7, 5.6);
     const pl = new THREE.PointLight('#ffc98a', 9, 9, 2);
     pl.position.set(x, 3.6, 5.6);
+    streetPLs.push(pl);
     scene.add(pole, bulb, pl);
   }
+
+  applyExterior = (l: ExteriorLook) => {
+    outdoor = l;
+    const img = sky.image as HTMLCanvasElement;
+    paintSkyGradient(img.getContext('2d')!, img.height, l.sky);
+    sky.needsUpdate = true;
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.color.set(l.fog);
+      scene.fog.near = l.fogNear;
+      scene.fog.far = l.fogFar;
+    }
+    hemi.color.set(l.hemiSky);
+    hemi.groundColor.set(l.hemiGround);
+    hemi.intensity = l.hemiIntensity;
+    sun.color.set(l.sunColor);
+    sun.intensity = l.sunIntensity;
+    sun.position.set(...l.sunPosition);
+    renderer.toneMappingExposure = l.exposure;
+    if (starsMat) starsMat.opacity = l.stars;
+    signMat.emissiveIntensity = l.signEmissive;
+    signLight.intensity = l.signSpot;
+    for (const pl of streetPLs) pl.intensity = 9 * l.streetLights;
+  };
+  applyExterior(outdoor);
   for (const x of [-1.75, 1.75]) {
     const pot = new THREE.Mesh(track(new THREE.CylinderGeometry(0.24, 0.19, 0.5, 24)), std('#e9ddd1', 0.7));
     pot.position.set(x, 0.275, 0.55);
@@ -688,6 +714,14 @@ export function createBoutique(host: HTMLElement, o: Opts) {
     }
     smoothP += (progress - smoothP) * Math.min(1, dt * 6);
     const p = smoothP;
+    if (performance.now() - phaseCheck > 60_000) {
+      phaseCheck = performance.now();
+      const next = localDayPhase();
+      if (next !== phase) {
+        phase = next;
+        applyExterior(EXTERIOR_BY_PHASE[phase]);
+      }
+    }
     if (p <= 0.54) {
       if (scene.fog instanceof THREE.Fog) {
         if (p > 0.44) {
@@ -695,9 +729,9 @@ export function createBoutique(host: HTMLElement, o: Opts) {
           scene.fog.near = 32;
           scene.fog.far = 85;
         } else {
-          scene.fog.color.set('#c98a8f');
-          scene.fog.near = 18;
-          scene.fog.far = 46;
+          scene.fog.color.set(outdoor.fog);
+          scene.fog.near = outdoor.fogNear;
+          scene.fog.far = outdoor.fogFar;
         }
       }
       const sp = p / 0.54;

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { EXTERIOR_BY_PHASE, localDayPhase, type DayPhase } from '@/lib/localTimeOfDay';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBoutique } from './scene';
@@ -41,6 +42,15 @@ export default function WalkIn() {
   const [loaded, setLoaded] = useState(false);
   const [fitIdx, setFitIdx] = useState(0);
   const [fitDeg, setFitDeg] = useState(0);
+  const [dayPhase, setDayPhase] = useState<DayPhase>(() => localDayPhase());
+  const shell = EXTERIOR_BY_PHASE[dayPhase];
+
+  useEffect(() => {
+    const sync = () => setDayPhase(localDayPhase());
+    sync();
+    const id = setInterval(sync, 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   useLayoutEffect(() => {
     if (!stage.current || !section.current) return;
@@ -169,12 +179,12 @@ export default function WalkIn() {
 
   return (
     <div ref={wrapEl}>{/* stable wrapper for GSAP's pin-spacer */}
-      <section ref={section} className="relative h-[calc(100svh-72px)] overflow-hidden bg-[#2a2036] text-white" aria-label={`Step inside ${site.name}`}>
+      <section ref={section} className="relative h-[calc(100svh-72px)] overflow-hidden text-white transition-colors duration-[1.2s]" style={{ backgroundColor: shell.sectionBg }} aria-label={`Step inside ${site.name}`}>
         <div ref={stage} className="absolute inset-0" />
-        <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-[#2a2036] transition-opacity duration-1000 ${loaded ? 'opacity-0' : 'opacity-100'}`}>
+        <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-1000 ${loaded ? 'opacity-0' : 'opacity-100'}`} style={{ backgroundColor: shell.sectionBg }}>
           <img src="/Vshehelogo.svg" alt={site.name} className="logo-breathe h-40 w-40 sm:h-56 sm:w-56 md:h-72 md:w-72 short:h-28 short:w-28" />
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.55),transparent_40%),linear-gradient(to_right,rgba(20,10,25,.55),transparent_45%)]" />
+        <div className="pointer-events-none absolute inset-0 transition-[background-image] duration-[1.2s]" style={{ backgroundImage: shell.vignette }} />
 
         {/* stage 1: street. Desktop: title on the left over the street; phones: at the bottom */}
         <div className="absolute inset-x-0 bottom-[5%] px-5 text-center [text-shadow:0_2px_20px_rgba(0,0,0,.5)] md:inset-x-auto md:bottom-auto md:left-[5%] md:top-[20%] md:max-w-[28rem] md:px-0 md:text-left short:top-auto short:bottom-[6%] 2xl:max-w-[34rem]">
