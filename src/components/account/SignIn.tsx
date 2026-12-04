@@ -189,6 +189,7 @@ export default function SignIn() {
           {view === 'confirm' && (
             <div className="mt-8 grid gap-4">
               <p className="text-mute">We sent a confirmation link to <strong className="text-ink">{email}</strong>. Click it to activate your account. You&apos;ll come straight back here, signed in.</p>
+              <p className="text-[13px] text-mute">Look for an email from <strong className="text-ink">vhe &amp; she</strong> with the subject &ldquo;Confirm your email for vhe &amp; she&rdquo;. It can take a minute, so check your spam folder too.</p>
               <button onClick={() => setView('signin')} className="btn-line w-full">Back to sign in</button>
             </div>
           )}
