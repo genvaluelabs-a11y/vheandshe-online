@@ -2,6 +2,12 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { exteriorForStoreTime } from '@/lib/localTimeOfDay';
+import {
+  WALKIN_COMPLETE_PROGRESS,
+  isWalkInTourDone,
+  markWalkInTourDone,
+  prefersReducedMotion,
+} from '@/lib/walkinTour';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createBoutique } from './scene';
@@ -38,8 +44,12 @@ export default function WalkIn() {
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const bar = useRef<HTMLDivElement>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
+  const tourDoneRef = useRef(false);
+  const finishTourRef = useRef<(scrollPast?: boolean) => void>(() => {});
   const [fallback, setFallback] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [showSkipTour, setShowSkipTour] = useState(true);
+  const [tourDone, setTourDone] = useState(false);
   const [fitIdx, setFitIdx] = useState(0);
   const [fitDeg, setFitDeg] = useState(0);
   const [shell, setShell] = useState(() => {
@@ -90,23 +100,77 @@ export default function WalkIn() {
       });
       if (bar.current) bar.current.style.transform = `scaleY(${p})`;
     };
-    paint(0);
+    const endProgress = 1;
+    const initialDone = isWalkInTourDone();
+    if (initialDone) {
+      tourDoneRef.current = true;
+      setTourDone(true);
+      setShowSkipTour(false);
+      if (prefersReducedMotion()) markWalkInTourDone();
+      paint(endProgress);
+    } else {
+      paint(0);
+    }
+
+    const collapseScrollPin = (trigger: ScrollTrigger | null) => {
+      if (!trigger) return;
+      trigger.kill(true);
+      if (stRef.current === trigger) stRef.current = null;
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    };
+
+    const finishTour = (scrollPast = false) => {
+      if (tourDoneRef.current) {
+        if (scrollPast) scrollPastWalkIn();
+        return;
+      }
+      tourDoneRef.current = true;
+      markWalkInTourDone();
+      setTourDone(true);
+      setShowSkipTour(false);
+      boutique?.setProgress(endProgress);
+      paint(endProgress);
+      collapseScrollPin(st ?? stRef.current);
+      st = null;
+      if (scrollPast) requestAnimationFrame(() => scrollPastWalkIn());
+    };
+    finishTourRef.current = finishTour;
+
+    const scrollPastWalkIn = () => {
+      const el = wrapEl.current;
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 60, behavior: 'smooth' });
+    };
 
     gsap.registerPlugin(ScrollTrigger);
-    st = ScrollTrigger.create({
-      trigger: section.current,
-      start: 'top 72px',
-      end: '+=520%',
-      pin: true,
-      scrub: true,
-      refreshPriority: 10,
-      onUpdate: (self) => { boutique?.setProgress(self.progress); paint(self.progress); },
-    });
-    stRef.current = st;
-    // This pin loads lazily, after pins further down the page already measured
-    // themselves. Re-order and re-measure so they account for its scroll space.
-    ScrollTrigger.sort();
-    ScrollTrigger.refresh();
+    if (!initialDone) {
+      st = ScrollTrigger.create({
+        trigger: section.current,
+        start: 'top 72px',
+        end: '+=520%',
+        pin: true,
+        scrub: true,
+        refreshPriority: 10,
+        onUpdate: (self) => {
+          if (tourDoneRef.current) {
+            boutique?.setProgress(endProgress);
+            paint(endProgress);
+            return;
+          }
+          boutique?.setProgress(self.progress);
+          paint(self.progress);
+          if (self.progress >= WALKIN_COMPLETE_PROGRESS) finishTour();
+        },
+        onLeave: () => {
+          if (!tourDoneRef.current) finishTour();
+        },
+      });
+      stRef.current = st;
+      // This pin loads lazily, after pins further down the page already measured
+      // themselves. Re-order and re-measure so they account for its scroll space.
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }
 
     const start = async () => {
       try {
@@ -130,7 +194,7 @@ export default function WalkIn() {
           mobile,
           onFitting: (idx, deg) => { setFitIdx(idx); setFitDeg(deg); },
         });
-        boutique.setProgress(st?.progress ?? 0);
+        boutique.setProgress(tourDoneRef.current ? endProgress : (st?.progress ?? 0));
         const loop = () => { boutique?.frame(); raf = visible ? requestAnimationFrame(loop) : 0; };
         loop();
         setLoaded(true);
@@ -177,10 +241,7 @@ export default function WalkIn() {
 
   if (fallback) return <Hero />;
 
-  const skip = () => {
-    const el = wrapEl.current;
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 60, behavior: 'smooth' });
-  };
+  const skip = () => finishTourRef.current(true);
 
   return (
     <div ref={wrapEl}>{/* stable wrapper for GSAP's pin-spacer */}
@@ -197,10 +258,12 @@ export default function WalkIn() {
             <p className="eyebrow text-[11px] text-[#f6b8c4] sm:text-[12px]">{site.street} · Shawnee, Kansas</p>
             <h1 className="h-display mt-3 text-[clamp(40px,min(7vw,13vh),136px)] short:mt-1">Come on <em className="text-[#f6b8c4]">in.</em></h1>
             <p className="mt-5 max-w-[36ch] rounded-lg border border-[#f6b8c4]/35 border-l-4 border-l-[#f6b8c4] bg-black/45 px-4 py-3 text-[15px] font-medium italic leading-relaxed text-[#fff5f7] shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-sm max-md:mx-auto sm:text-[17px] md:text-[18px] short:hidden">&ldquo;Fashion is what you buy, style is what you do with it.&rdquo;</p>
-            <div className="mt-6 flex items-center gap-3 max-md:justify-center short:mt-3">
-              <span className="grid h-10 w-7 place-items-start justify-center rounded-full border border-white/60 pt-2"><span className="h-2.5 w-1 animate-bounce rounded-full bg-white" /></span>
-              <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/70">Scroll</span>
-            </div>
+            {!tourDone && (
+              <div className="mt-6 flex items-center gap-3 max-md:justify-center short:mt-3">
+                <span className="grid h-10 w-7 place-items-start justify-center rounded-full border border-white/60 pt-2"><span className="h-2.5 w-1 animate-bounce rounded-full bg-white" /></span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/70">Scroll</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -261,9 +324,15 @@ export default function WalkIn() {
         <div className="absolute right-4 top-1/2 hidden h-40 w-px -translate-y-1/2 bg-white/25 md:block" aria-hidden="true">
           <div ref={bar} className="h-full w-px origin-top bg-[#f6b8c4]" style={{ transform: 'scaleY(0)' }} />
         </div>
-        <button onClick={skip} className="absolute right-3 top-3 rounded-full bg-black/30 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90 backdrop-blur hover:bg-black/50 sm:right-4 sm:top-4 sm:px-4 sm:py-2 sm:text-[12px]">
-          Skip the tour ↓
-        </button>
+        {showSkipTour && (
+          <button
+            type="button"
+            onClick={skip}
+            className="absolute right-3 top-3 z-20 min-h-[44px] min-w-[44px] rounded-full border-2 border-white/35 bg-[#1a1218] px-5 py-3 text-[13px] font-bold tracking-wide text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#f6b8c4] hover:bg-wine sm:right-5 sm:top-5 sm:px-6 sm:text-[14px]"
+          >
+            Skip the tour ↓
+          </button>
+        )}
       </section>
     </div>
   );
