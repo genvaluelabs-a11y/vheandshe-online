@@ -166,7 +166,21 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 11. Verification
+## 11. Bug fix — invisible fitting-room panel intercepting clicks (GitHub #11)
+
+**Reported by:** `vishnu322010326030`
+
+**Issue:** Buttons and links on the 360° fitting-room card could still receive clicks while the walk-through panel was faded out or another stage was showing, because the inner card used `pointer-events-auto` (CSS lets children receive events even when the parent has `pointer-events: none`).
+
+**Fix in [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx):**
+- Removed `pointer-events-none` / `pointer-events-auto` from the stage-5 wrapper and card; scroll-driven `paint()` alone controls hit testing.
+- Only the interactive stages (fitting-room CTAs and the 360° card) can receive clicks, and only the one with the highest opacity above 45% among those stages at the current scroll position.
+- Text-only stages never accept pointer events.
+- Faded panels use `visibility: hidden` below 2% opacity and the `inert` attribute when inactive so hidden controls cannot be focused or activated.
+
+---
+
+## 12. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
