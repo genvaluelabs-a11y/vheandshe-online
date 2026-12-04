@@ -112,35 +112,63 @@ export default function WalkIn() {
       paint(0);
     }
 
-    const collapseScrollPin = (trigger: ScrollTrigger | null) => {
+    const releaseScrollPin = (trigger: ScrollTrigger | null, revert: boolean) => {
       if (!trigger) return;
-      trigger.kill(true);
+      trigger.kill(revert);
       if (stRef.current === trigger) stRef.current = null;
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
     };
 
+    const scrollPastTarget = (trigger: ScrollTrigger | null) => {
+      const el = wrapEl.current;
+      if (el) {
+        const fromWrap = el.getBoundingClientRect().bottom + window.scrollY - 60;
+        if (fromWrap > 80) return fromWrap;
+      }
+      if (trigger && trigger.end > 0) return trigger.end + 12;
+      return undefined;
+    };
+
     const finishTour = (scrollPast = false) => {
+      const trigger = st ?? stRef.current;
       if (tourDoneRef.current) {
-        if (scrollPast) scrollPastWalkIn();
+        if (scrollPast) {
+          const target = scrollPastTarget(null);
+          if (target !== undefined) ScrollTrigger.getScrollFunc(window)(target);
+        }
         return;
       }
-      tourDoneRef.current = true;
-      markWalkInTourDone();
-      setTourDone(true);
-      setShowSkipTour(false);
-      boutique?.setProgress(endProgress);
-      paint(endProgress);
-      collapseScrollPin(st ?? stRef.current);
+      const markComplete = () => {
+        tourDoneRef.current = true;
+        markWalkInTourDone();
+        setTourDone(true);
+        setShowSkipTour(false);
+        boutique?.setProgress(endProgress);
+        paint(endProgress);
+      };
+
+      if (scrollPast) {
+        setShowSkipTour(false);
+        const target = scrollPastTarget(trigger);
+        markComplete();
+        releaseScrollPin(trigger, false);
+        st = null;
+        if (target !== undefined) {
+          const setScroll = ScrollTrigger.getScrollFunc(window);
+          requestAnimationFrame(() => {
+            ScrollTrigger.refresh();
+            setScroll(target);
+          });
+        }
+        return;
+      }
+
+      markComplete();
+      releaseScrollPin(trigger, true);
       st = null;
-      if (scrollPast) requestAnimationFrame(() => scrollPastWalkIn());
     };
     finishTourRef.current = finishTour;
-
-    const scrollPastWalkIn = () => {
-      const el = wrapEl.current;
-      if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 60, behavior: 'smooth' });
-    };
 
     gsap.registerPlugin(ScrollTrigger);
     if (!initialDone) {
@@ -246,7 +274,7 @@ export default function WalkIn() {
   return (
     <div ref={wrapEl}>{/* stable wrapper for GSAP's pin-spacer */}
       <section ref={section} className="relative h-[calc(100svh-72px)] overflow-hidden text-white transition-colors duration-[1.2s]" style={{ backgroundColor: shell.sectionBg }} aria-label={`Step inside ${site.name}`}>
-        <div ref={stage} className="absolute inset-0" />
+        <div ref={stage} className="absolute inset-0 z-0 [&>canvas]:touch-none" />
         <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-1000 ${loaded ? 'opacity-0' : 'opacity-100'}`} style={{ backgroundColor: shell.sectionBg }}>
           <img src="/Vshehelogo.svg" alt={site.name} className="logo-breathe h-40 w-40 sm:h-56 sm:w-56 md:h-72 md:w-72 short:h-28 short:w-28" />
         </div>
@@ -327,8 +355,12 @@ export default function WalkIn() {
         {showSkipTour && (
           <button
             type="button"
-            onClick={skip}
-            className="absolute right-3 top-3 z-20 min-h-[44px] min-w-[44px] rounded-full border-2 border-white/35 bg-[#1a1218] px-5 py-3 text-[13px] font-bold tracking-wide text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#f6b8c4] hover:bg-wine sm:right-5 sm:top-5 sm:px-6 sm:text-[14px]"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              skip();
+            }}
+            className="pointer-events-auto absolute right-3 top-3 z-[60] min-h-[44px] min-w-[44px] cursor-pointer rounded-full border-2 border-white/35 bg-[#1a1218] px-5 py-3 text-[13px] font-bold tracking-wide text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#f6b8c4] hover:bg-wine sm:right-5 sm:top-5 sm:px-6 sm:text-[14px]"
           >
             Skip the tour ↓
           </button>

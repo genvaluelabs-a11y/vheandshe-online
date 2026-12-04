@@ -266,7 +266,7 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 - [`src/lib/walkinTour.ts`](src/lib/walkinTour.ts): `localStorage` key `vheandshe-walkin-done`; tour marked complete on **Skip**, when scroll progress passes **0.9**, or when the user scrolls past the pin (`onLeave`). `prefers-reduced-motion: reduce` is treated as already done (no long pin).
 - **Return visits:** no `+=520%` pin — one viewport with the 3D scene held at the **final progress**, tour overlays hidden, skip hidden.
 - **Same session after finish/skip:** pin is collapsed so scrolling up does not scrub backward through the street-to-fitting-room animation.
-- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx): larger opaque skip control (44px min tap target, solid `#1a1218` / wine hover); scroll hint hidden when the tour is done.
+- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx): larger opaque skip control (44px min tap target, solid `#1a1218` / wine hover); scroll hint hidden when the tour is done. **Skip** captures scroll depth before unpinning, then jumps past the walk-in via `ScrollTrigger.getScrollFunc` after the pin is released (avoids `kill(true)` snapping the page back to the top).
 
 **How to verify:** Clear `localStorage` for the site → full tour + skip. Complete or skip → reload → short hero, end frame, no long scroll trap. Scroll up after finishing in one session → no rewind through the exterior tour.
 
