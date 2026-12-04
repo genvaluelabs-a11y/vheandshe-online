@@ -269,7 +269,26 @@ Replaced the gallery-white room with a boutique fitting-room atmosphere (`z = -1
 
 ---
 
-## 17. Verification
+## 17. Enhancement — smoother homepage walk-in scroll (GitHub #4)
+
+**Date:** 2026-12-04 · **Reported by:** `vishnu322010326030` · **Fixed by:** `@sujithputta02`
+
+**Issue:** Scrolling through the homepage 3D walk-in caused visible jank/jerks (especially on phones) while the camera and fitting-room spin advanced.
+
+**Root causes addressed:**
+- Fitting-room scroll drove `setFitDeg` / full React re-renders on **every integer degree** during the 360° spin.
+- ScrollTrigger `onUpdate` could run **multiple times per frame**, duplicating overlay `paint()` and `setProgress` work.
+- Mirror reflectors kept full update rate during fast scrubs on top of an already heavy interior pass.
+
+**Changes:**
+- [`src/components/walkin/WalkIn.tsx`](src/components/walkin/WalkIn.tsx): Coalesce scroll progress into one `requestAnimationFrame` tick per frame (works with §16 tour lock); skip redundant overlay DOM writes when opacity/bar progress barely changed; update the degree bar and label via refs (only `setFitIdx` when the dress index changes); `touch-pan-y` on the WebGL canvas so vertical scroll is not blocked.
+- [`src/components/walkin/scene.ts`](src/components/walkin/scene.ts): Adaptive camera-path easing (faster catch-up when scroll jumps); `scrollHeat` halves mirror reflector phases while the user is actively scrubbing; coarser degree UI ticks only during active scroll; slightly lower mobile starting pixel ratio and sooner adaptive DPR step-down when frames dip.
+
+**How to verify:** Hard-refresh the homepage; scroll slowly and quickly through the full pin on mobile and desktop. The exterior, racks, and fitting-room spin should feel steadier with fewer hitches. Degree readout may step in 6° increments only while scrolling quickly; it settles to 1° when idle.
+
+---
+
+## 18. Verification
 
 - TypeScript typecheck (`npx tsc --noEmit`) passed with exit code `0` after all code edits.
 - Duplicate `src/app/favicon.ico` route conflict causing `GET /favicon.ico 500` was resolved.
